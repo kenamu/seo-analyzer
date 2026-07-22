@@ -28,7 +28,7 @@ export default async function IntegrationsSettingsPage({
     listUserProperties(supabase, userId),
     getCsrfToken(),
   ]);
-  const selectedProperty = propertiesResult.data?.find((property) => property.is_selected);
+  const selectedProperty = propertiesResult.find((property) => property.is_selected);
 
   return (
     <div className="max-w-2xl space-y-6">

@@ -1,5 +1,5 @@
 import "server-only";
-import { OAuth2Client, type Credentials } from "google-auth-library";
+import { OAuth2Client, type Credentials, type TokenPayload } from "google-auth-library";
 import { env } from "@/lib/env.server";
 
 export const SEARCH_CONSOLE_SCOPES = [
@@ -8,6 +8,28 @@ export const SEARCH_CONSOLE_SCOPES = [
   "profile",
   "https://www.googleapis.com/auth/webmasters.readonly",
 ];
+
+export const SEARCH_CONSOLE_READONLY_SCOPE =
+  "https://www.googleapis.com/auth/webmasters.readonly";
+
+export type VerifiedGoogleIdentity = {
+  subject: string;
+  email: string;
+};
+
+export function hasSearchConsoleReadonlyScope(scope: string | null | undefined): boolean {
+  return new Set((scope ?? "").split(/\s+/).filter(Boolean)).has(SEARCH_CONSOLE_READONLY_SCOPE);
+}
+
+export function extractVerifiedGoogleIdentity(payload: TokenPayload | undefined): VerifiedGoogleIdentity {
+  if (!payload?.sub) {
+    throw new Error("Google ID token did not include a subject claim.");
+  }
+  if (!payload.email || payload.email_verified !== true) {
+    throw new Error("Google ID token did not include a verified email claim.");
+  }
+  return { subject: payload.sub, email: payload.email };
+}
 
 export function createOAuth2Client(): OAuth2Client {
   return new OAuth2Client(
@@ -34,18 +56,21 @@ export async function exchangeCodeForTokens(code: string): Promise<Credentials> 
   return tokens;
 }
 
-/** Verifies the ID token's signature and audience, returning the account's verified email. */
-export async function getVerifiedEmailFromIdToken(idToken: string): Promise<string> {
+/** Verifies the ID token's signature/audience and returns its immutable subject and verified email. */
+export async function getVerifiedGoogleIdentityFromIdToken(
+  idToken: string,
+): Promise<VerifiedGoogleIdentity> {
   const client = createOAuth2Client();
   const ticket = await client.verifyIdToken({
     idToken,
     audience: env.GOOGLE_OAUTH_CLIENT_ID,
   });
-  const payload = ticket.getPayload();
-  if (!payload?.email) {
-    throw new Error("Google ID token did not include an email claim.");
-  }
-  return payload.email;
+  return extractVerifiedGoogleIdentity(ticket.getPayload());
+}
+
+export async function revokeGoogleToken(token: string): Promise<void> {
+  const client = createOAuth2Client();
+  await client.revokeToken(token);
 }
 
 export async function refreshAccessToken(refreshToken: string): Promise<Credentials> {

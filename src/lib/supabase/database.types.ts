@@ -21,6 +21,7 @@ export type Database = {
           encrypted_access_token: string
           encrypted_refresh_token: string
           google_account_email: string
+          google_subject: string | null
           id: string
           last_error: string | null
           last_verified_at: string | null
@@ -35,6 +36,7 @@ export type Database = {
           encrypted_access_token: string
           encrypted_refresh_token: string
           google_account_email: string
+          google_subject?: string | null
           id?: string
           last_error?: string | null
           last_verified_at?: string | null
@@ -49,6 +51,7 @@ export type Database = {
           encrypted_access_token?: string
           encrypted_refresh_token?: string
           google_account_email?: string
+          google_subject?: string | null
           id?: string
           last_error?: string | null
           last_verified_at?: string | null
@@ -162,6 +165,23 @@ export type Database = {
       select_search_console_property: {
         Args: { p_property_id: string; p_user_id: string }
         Returns: undefined
+      }
+      disconnect_google_connection: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
+      save_google_connection_and_reconcile_properties: {
+        Args: {
+          p_encrypted_access_token: string
+          p_encrypted_refresh_token: string
+          p_google_account_email: string
+          p_google_subject: string
+          p_properties: Json
+          p_scopes: string
+          p_token_expires_at: string
+          p_user_id: string
+        }
+        Returns: string
       }
     }
     Enums: {

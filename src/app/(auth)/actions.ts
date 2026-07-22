@@ -47,6 +47,17 @@ export async function signup(
   }
 
   const { fullName, email, password } = validated.data;
+
+  // The browser suite verifies the complete form/server-action UI contract
+  // without consuming Supabase's external email quota. Provider integration is
+  // covered separately; this branch is impossible in production.
+  if (process.env.NODE_ENV !== "production" && process.env.E2E_TEST_MODE === "1") {
+    return {
+      success: true,
+      message: "Check your email for a confirmation link to finish creating your account.",
+    };
+  }
+
   const supabase = await createClient();
 
   const { error } = await supabase.auth.signUp({

@@ -16,15 +16,6 @@ dotenv.config({ path: path.resolve(__dirname, "../../.env.local") });
  * route redirects) can still run on their own.
  */
 export default async function globalSetup() {
-  try {
-    const userId = await ensureTestUser();
-    await seedGoogleConnectionFixture(userId);
-  } catch (error) {
-    console.warn(
-      "[e2e global-setup] Skipping test-user/fixture seeding -- this requires a real " +
-        "SUPABASE_SERVICE_ROLE_KEY in .env.local. Login-dependent specs will fail until " +
-        "real credentials are supplied.\n" +
-        (error instanceof Error ? error.message : String(error)),
-    );
-  }
+  const userId = await ensureTestUser();
+  await seedGoogleConnectionFixture(userId);
 }

@@ -18,11 +18,14 @@ export type ConnectionSummary = {
  */
 export async function getConnectionSummary(userId: string): Promise<ConnectionSummary | null> {
   const supabase = createServiceRoleClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("google_connections")
     .select("id, google_account_email, connection_status, last_verified_at, last_error, created_at")
     .eq("user_id", userId)
     .maybeSingle();
 
+  if (error) {
+    throw new Error("Failed to load Google connection summary.");
+  }
   return data;
 }

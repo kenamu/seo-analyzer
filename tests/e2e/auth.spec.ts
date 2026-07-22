@@ -20,7 +20,7 @@ test.describe("Signup form", () => {
     await page.getByLabel("Confirm password").fill("ValidPassword123");
     await page.getByRole("button", { name: "Create account" }).click();
 
-    await expect(page.getByText("Check your email")).toBeVisible();
+    await expect(page.getByText("Check your email", { exact: true })).toBeVisible();
   });
 });
 
@@ -41,7 +41,7 @@ test.describe("Forgot password form", () => {
     await page.getByLabel("Email").fill("whoever@example.com");
     await page.getByRole("button", { name: "Send reset link" }).click();
 
-    await expect(page.getByText("Check your email")).toBeVisible();
+    await expect(page.getByText("Check your email", { exact: true })).toBeVisible();
     await expect(
       page.getByText("If an account exists for that email, we've sent a password reset link."),
     ).toBeVisible();

@@ -21,6 +21,8 @@ const rpcMock = vi.fn(async (_name: string, rawArgs: Record<string, unknown>) =>
     if (property.user_id === args.p_user_id) property.is_selected = false;
   }
   owned.is_selected = true;
+  const profile = tables.profiles.find((row) => row.id === args.p_user_id);
+  if (profile) profile.onboarding_completed = true;
   return { data: null, error: null };
 });
 
@@ -80,6 +82,7 @@ describe("POST /api/google/properties (selection clears previous)", () => {
     const selected = tables.search_console_properties.filter((p) => p.is_selected);
     expect(selected).toHaveLength(1);
     expect(selected[0].id).toBe(PROPERTY_B);
+    expect(tables.profiles[0].onboarding_completed).toBe(true);
   });
 
   it("never leaves two properties selected across repeated selection calls", async () => {

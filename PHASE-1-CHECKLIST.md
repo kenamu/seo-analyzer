@@ -28,9 +28,11 @@
 - [x] `on_auth_user_created` trigger creates a profile row after signup
 - [x] RLS enabled on every table
 - [x] `google_connections` and `oauth_states` have **no** client-facing RLS policies at all (default-deny) — access exists only through the service-role client, always scoped by a session-derived `user_id`
-- [x] `search_console_properties`: owner select/update only; insert/delete only via service-role
-- [x] Partial unique index enforces exactly one selected property per user at the database level
-- [x] `select_search_console_property()` RPC does the clear-then-set swap atomically in one transaction, `security definer`, execute granted only to `service_role`
+- [x] `search_console_properties`: owner select only; all writes are service-role-only
+- [x] A partial unique index prevents multiple selections; transactional functions keep selection and onboarding state consistent
+- [x] A composite foreign key enforces that every property and Google connection have the same owner
+- [x] `select_search_console_property()` verifies the active connection, swaps selection, and completes onboarding atomically; execute is granted only to `service_role`
+- [x] Connection/property reconciliation and local disconnect use service-role-only transactional functions
 - [x] `supabase get_advisors` (security + performance): zero WARN/ERROR findings as shipped (only informational notices, by design — see migration comments)
 
 ## Google OAuth
@@ -40,7 +42,8 @@
 - [x] State: cryptographically random, bound to the logged-in user, 10-minute expiry, atomically single-use (`UPDATE ... WHERE consumed_at IS NULL RETURNING`), rejects missing/expired/reused/mismatched
 - [x] Code exchange happens only server-side
 - [x] Access + refresh tokens encrypted at rest (AES-256-GCM, versioned payload format)
-- [x] Missing new refresh token on re-consent → existing encrypted refresh token preserved
+- [x] Missing new refresh token on re-consent → existing token preserved only when the immutable Google `sub` matches
+- [x] Granted scopes are checked before persistence; partial consent cannot replace an existing connection
 - [x] Tokens/codes never logged (`lib/security/logger.ts` only ever logs `error.message`, never a raw error object)
 - [x] Google account identity verified via signed ID token (`verifyIdToken`), not just decoded
 

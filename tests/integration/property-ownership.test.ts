@@ -51,7 +51,7 @@ describe("POST /api/google/properties (ownership)", () => {
     expect(body.error).toBe("property_not_found");
   });
 
-  it("succeeds and completes onboarding when the RPC confirms ownership", async () => {
+  it("delegates selection and onboarding to the atomic ownership-checked RPC", async () => {
     rpcMock.mockResolvedValueOnce({ error: null });
 
     const response = await POST(postRequest("22222222-2222-4222-8222-222222222222"));
@@ -62,8 +62,6 @@ describe("POST /api/google/properties (ownership)", () => {
       p_property_id: "22222222-2222-4222-8222-222222222222",
     });
 
-    const profile = tables.profiles.find((p) => p.id === "user-1");
-    expect(profile?.onboarding_completed).toBe(true);
   });
 
   it("rejects a non-UUID propertyId before ever calling the RPC", async () => {

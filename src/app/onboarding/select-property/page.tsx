@@ -14,7 +14,7 @@ export default async function SelectPropertyPage() {
   const userId = data?.claims?.sub;
   if (!userId) redirect("/login");
 
-  const { data: properties } = await listUserProperties(supabase, userId);
+  const properties = await listUserProperties(supabase, userId);
   const csrfToken = await getCsrfToken();
 
   return (
@@ -26,7 +26,7 @@ export default async function SelectPropertyPage() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <PropertySelectionList properties={properties ?? []} csrfToken={csrfToken} />
+        <PropertySelectionList properties={properties} csrfToken={csrfToken} />
       </CardContent>
     </Card>
   );

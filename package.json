@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:db": "sh tests/database/run.sh",
     "test:watch": "vitest",
     "test:e2e": "playwright test"
   },

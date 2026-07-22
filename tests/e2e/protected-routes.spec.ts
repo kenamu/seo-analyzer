@@ -24,7 +24,9 @@ test.describe("Protected route behavior", () => {
   test("logging out returns the user to a logged-out state", async ({ page }) => {
     await loginAsTestUser(page);
     await page.goto("/dashboard/settings/integrations");
-    await page.getByRole("button", { name: "Log out" }).click();
+    const logoutButton = page.getByRole("button", { name: "Log out" });
+    await logoutButton.focus();
+    await logoutButton.press("Enter");
     await expect(page).toHaveURL(/\/login/);
 
     await page.goto("/dashboard");

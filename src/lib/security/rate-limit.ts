@@ -15,6 +15,13 @@ export function checkRateLimit(
   key: string,
   { limit, windowMs }: { limit: number; windowMs: number },
 ): { allowed: boolean; retryAfterMs: number } {
+  // Playwright runs repeated auth flows against one loopback address. This
+  // explicit non-production test mode keeps those flows isolated without
+  // creating any production bypass path.
+  if (process.env.NODE_ENV !== "production" && process.env.E2E_TEST_MODE === "1") {
+    return { allowed: true, retryAfterMs: 0 };
+  }
+
   const now = Date.now();
   const windowStart = now - windowMs;
 

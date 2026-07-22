@@ -14,13 +14,12 @@ export async function GET() {
     return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
   }
 
-  const { data: properties, error } = await listUserProperties(supabase, userId);
-
-  if (error) {
+  try {
+    const properties = await listUserProperties(supabase, userId);
+    return NextResponse.json({ properties });
+  } catch {
     return NextResponse.json({ error: "failed_to_load_properties" }, { status: 500 });
   }
-
-  return NextResponse.json({ properties });
 }
 
 export async function POST(request: NextRequest) {
@@ -52,15 +51,6 @@ export async function POST(request: NextRequest) {
   if (rpcError) {
     // Raised when the property isn't found or isn't owned by this user.
     return NextResponse.json({ error: "property_not_found" }, { status: 404 });
-  }
-
-  const { error: profileError } = await serviceRole
-    .from("profiles")
-    .update({ onboarding_completed: true })
-    .eq("id", userId);
-
-  if (profileError) {
-    return NextResponse.json({ error: "failed_to_complete_onboarding" }, { status: 500 });
   }
 
   return NextResponse.json({ success: true });

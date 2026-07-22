@@ -28,7 +28,7 @@ export default async function DashboardPage() {
     listUserProperties(supabase, userId),
     getCsrfToken(),
   ]);
-  const selectedProperty = propertiesResult.data?.find((property) => property.is_selected);
+  const selectedProperty = propertiesResult.find((property) => property.is_selected);
 
   return (
     <div className="space-y-6">

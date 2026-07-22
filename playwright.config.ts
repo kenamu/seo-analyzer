@@ -28,8 +28,8 @@ export default defineConfig({
   webServer: {
     command: "npm run dev",
     url: BASE_URL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 60_000,
-    env: { PORT },
+    env: { PORT, E2E_TEST_MODE: "1" },
   },
 });

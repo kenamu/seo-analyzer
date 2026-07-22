@@ -104,6 +104,7 @@ and `GOOGLE_OAUTH_REDIRECT_URI` in sync with it).
 | `npm run lint` | ESLint. |
 | `npm run typecheck` | `tsc --noEmit`. |
 | `npm test` | Vitest unit + integration tests (mocked Supabase client, no network, no real credentials needed). |
+| `npm run test:db` | Applies every migration to disposable PostgreSQL 16 and runs real grants, RLS, ownership, transaction, and reconciliation tests. Requires Docker. |
 | `npm run test:e2e` | Playwright e2e tests. Requires a running dev server and a **real** `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` for the login-dependent specs (see below) — Google itself is always mocked, never called for real. |
 
 ### About the e2e test fixtures

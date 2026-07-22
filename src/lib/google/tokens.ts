@@ -2,6 +2,7 @@ import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { decrypt, encrypt } from "@/lib/security/encryption";
 import { refreshAccessToken } from "@/lib/google/oauth";
+import { logServerError } from "@/lib/security/logger";
 
 export class GoogleConnectionError extends Error {}
 
@@ -45,7 +46,7 @@ export async function getValidAccessToken(userId: string): Promise<string> {
       ? encrypt(refreshed.refresh_token)
       : connection.encrypted_refresh_token;
 
-    await supabase
+    const { data: updatedConnection, error: updateError } = await supabase
       .from("google_connections")
       .update({
         encrypted_access_token: newEncryptedAccessToken,
@@ -57,17 +58,28 @@ export async function getValidAccessToken(userId: string): Promise<string> {
         last_verified_at: new Date().toISOString(),
         last_error: null,
       })
-      .eq("user_id", userId);
+      .eq("user_id", userId)
+      .select("id")
+      .maybeSingle();
+
+    if (updateError || !updatedConnection) {
+      throw new Error("Failed to persist refreshed Google credentials.");
+    }
 
     return refreshed.access_token;
   } catch (refreshError) {
-    const message =
-      refreshError instanceof Error ? refreshError.message : "Unknown refresh error";
+    logServerError("google_token_refresh_failed", refreshError, { userId });
 
-    await supabase
+    const { error: statusError } = await supabase
       .from("google_connections")
-      .update({ connection_status: "error", last_error: message })
+      .update({ connection_status: "error", last_error: "Google token refresh failed." })
       .eq("user_id", userId);
+
+    if (statusError) {
+      logServerError("google_token_refresh_status_persist_failed", statusError, { userId });
+      // Do not expose either persistence or provider details to callers.
+      throw new GoogleConnectionError("Your Google connection could not be refreshed.");
+    }
 
     throw new GoogleConnectionError(
       "Your Google connection needs to be reconnected. Please reconnect your account.",

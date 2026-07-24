@@ -1,8 +1,8 @@
-# SEO Analyzer (Phase 1)
+# SEO Analyzer (Phase 2)
 
-A working title for a SEO analytics SaaS. Phase 1 covers account creation, authentication, and
-connecting a Google account with read-only Search Console access. Search Analytics data
-ingestion and SEO analysis land in Phase 2.
+A SEO analytics SaaS with account authentication, a separate encrypted Google Search Console
+connection, and durable Search Analytics ingestion/reporting. The user-facing sync request only
+queues work; bounded imports run through a trusted database-backed worker endpoint.
 
 ## Architecture
 
@@ -124,6 +124,9 @@ needs to log in) fail at setup with a clear warning, while the credential-indepe
    `GOOGLE_OAUTH_REDIRECT_URI` matching your production domain).
 3. Set `NEXT_PUBLIC_APP_URL` to your production URL.
 4. Deploy. Run the Supabase migrations against your production project before or during rollout.
+5. On Vercel Pro/Enterprise, set `CRON_SECRET`; the committed one-minute Vercel Cron invokes
+   `GET /api/internal/gsc-worker` with that bearer secret. External/manual schedulers may use
+   GET or POST with `GSC_WORKER_SECRET`. See [the Phase 2 operations runbook](docs/phase2-operations.md).
 
 ## Known Phase 1 limitations
 

@@ -32,4 +32,9 @@ for migration in "$repository_root"/supabase/migrations/*.sql; do
 done
 
 docker exec "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -f /repo/tests/database/phase1_security.sql
+docker exec "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -f /repo/tests/database/phase2_gsc_security.sql
+docker exec "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -f /repo/tests/database/phase2_durable_sync.sql
+docker exec "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -f /repo/tests/database/phase2_concurrency.sql
+docker exec "$container_name" psql -v ON_ERROR_STOP=1 -U postgres -f /repo/tests/database/phase2_high_volume.sql
 
+"$repository_root/tests/database/run-upgrade.sh"

@@ -166,6 +166,9 @@ export async function updatePassword(
 
 export async function logout() {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  // Supabase removes the local session even when remote revocation encounters
+  // a transient provider error. Redirect only after the cookie mutations have
+  // been applied to this Server Action response.
+  await supabase.auth.signOut({ scope: "global" });
   redirect("/login");
 }

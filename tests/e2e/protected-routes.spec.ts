@@ -25,10 +25,20 @@ test.describe("Protected route behavior", () => {
     await loginAsTestUser(page);
     await page.goto("/dashboard/settings/integrations");
     const logoutButton = page.getByRole("button", { name: "Log out" });
-    await logoutButton.focus();
-    await logoutButton.press("Enter");
+    await logoutButton.click();
     await expect(page).toHaveURL(/\/login/);
 
+    const authCookies = (await page.context().cookies()).filter((cookie) =>
+      cookie.name.startsWith("sb-") && cookie.name.includes("auth-token"));
+    expect(authCookies).toEqual([]);
+
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/login/);
+    await page.reload();
+    await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("a fresh browser context does not inherit a prior test session", async ({ page }) => {
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/login/);
   });

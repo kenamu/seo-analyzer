@@ -23,6 +23,10 @@ const CONTENT_SECURITY_POLICY = [
   .concat(";");
 
 const nextConfig: NextConfig = {
+  // Playwright supplies a per-run directory so a developer's `.next/dev` lock
+  // and cache can never be reused by or block the managed E2E server.
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
+  devIndicators: process.env.E2E_TEST_MODE === "1" ? false : undefined,
   async headers() {
     return [
       {

@@ -22,6 +22,24 @@ export default async function DashboardLayout({ children }: { children: React.Re
             Dashboard
           </Link>
           <Link
+            href="/dashboard/queries"
+            className="rounded-md px-3 py-2 text-sm font-medium hover:bg-muted"
+          >
+            Queries
+          </Link>
+          <Link
+            href="/dashboard/pages"
+            className="rounded-md px-3 py-2 text-sm font-medium hover:bg-muted"
+          >
+            Pages
+          </Link>
+          <Link
+            href="/dashboard/settings/sync-history"
+            className="rounded-md px-3 py-2 text-sm font-medium hover:bg-muted"
+          >
+            Sync history
+          </Link>
+          <Link
             href="/dashboard/settings/integrations"
             className="rounded-md px-3 py-2 text-sm font-medium hover:bg-muted"
           >

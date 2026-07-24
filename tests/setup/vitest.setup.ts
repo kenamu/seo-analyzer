@@ -10,3 +10,4 @@ process.env.GOOGLE_OAUTH_CLIENT_ID ??= "test-client-id";
 process.env.GOOGLE_OAUTH_CLIENT_SECRET ??= "test-client-secret";
 process.env.GOOGLE_OAUTH_REDIRECT_URI ??= "http://localhost:3000/api/google/callback";
 process.env.GOOGLE_TOKEN_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString("base64");
+process.env.GSC_WORKER_SECRET ??= "test-worker-secret-with-at-least-32-characters";

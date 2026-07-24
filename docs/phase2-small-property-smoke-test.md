@@ -2,7 +2,7 @@
 
 Run this only in staging with a low-volume Search Console property.
 
-1. Apply migrations 0001 through 0021 and confirm the populated-upgrade database test passes.
+1. Back up staging, run `npm run preflight:phase2` with a server-side database URL, save the output, and stop for any blocking finding. Apply migrations 0001 through 0021 only after migration-history verification and confirm the populated-upgrade database test passes.
 2. Configure all Supabase, Google OAuth, encryption, worker, and runtime variables. For Vercel Cron, configure `CRON_SECRET` and confirm the project plan supports one-minute schedules.
 3. Connect the low-volume Google account with Search Console readonly consent and select one property.
 4. From the dashboard, queue the initial sync and confirm the API returns HTTP 202.

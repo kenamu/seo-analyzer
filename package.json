@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:db": "sh tests/database/run.sh",
+    "preflight:phase2": "sh scripts/preflight-phase2.sh",
+    "test:preflight": "sh tests/database/run-preflight.sh",
     "test:watch": "vitest",
     "test:e2e": "playwright test"
   },

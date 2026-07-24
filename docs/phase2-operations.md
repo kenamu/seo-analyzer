@@ -63,13 +63,33 @@ Migration 0019 was corrected before its first commit because a later migration c
 
 Migration 0020 adds lease/state/timestamp checks, an expired-lease index, and the service-role-only worker health function. Migration 0021 replaces worker transition functions so yield, durable retry, permanent failure, renewal, and publication entry all reject an expired lease using database time. It preserves function signatures, safe `search_path`, service-role-only grants, and calling-code compatibility. `npm run test:db` separately builds a populated migration-0018 database, applies 0019–0021, and proves metrics/reporting and ownership survive.
 
+Before applying these migrations to an existing database, run `npm run preflight:phase2` with a server-side `DATABASE_URL` (or `SUPABASE_DB_URL`). The read-only SQL at `scripts/preflight-phase2-migrations.sql` reports bounded UUID samples for incompatible metric values, ownership, keys, jobs, and any already-created durable tables. It never prints tokens, encrypted credentials, query text, or page URLs. A missing `supabase_migrations.schema_migrations` table is an explicit warning: compare deployment records manually because SQL cannot prove which contents a previously applied migration had. A partial history (0019 without 0020/0021), invalid values, or active-key conflicts is blocking. Save the output with the deployment record; do not edit rows manually. Prepare a reviewed remediation migration, rerun the preflight, and proceed only after all blocking findings are zero.
+
+The preflight exit codes are: `0` for no blocking findings (warnings still require review), `1` for blocking findings, `2` for missing database configuration, and `3` when the read-only query cannot complete. It is suitable for staging and production and must use a direct server-side database connection, never the public Supabase key.
+
 ## Runbook
+
+### Migration deployment sequence
+
+1. Back up the target staging or production database and record the branch/commit.
+2. Confirm the repository contains migrations 0019, 0020, and 0021 in order.
+3. Run `npm run preflight:phase2` with a server-side database URL and save its output.
+4. Review every warning. Stop immediately on any blocking finding; export the bounded identifiers and prepare a reviewed remediation plan.
+5. If migration 0019 is recorded as applied, compare its deployed SQL/checksum and deployment record. Do not rerun it or assume 0020/0021 repair an unknown implementation.
+6. Apply migrations 0019, 0020, and 0021 in order using the normal Supabase migration mechanism.
+7. Verify migration history and checksums again.
+8. Configure required application variables, `GSC_WORKER_SECRET`, and `CRON_SECRET`.
+9. Register the authenticated once-per-minute worker cron on a supported Vercel plan, then verify both authenticated GET and POST worker invocations.
+10. Configure queue-age, lease-loss, retry-skip, authorization-failure, and publication-duration alerts.
+11. Run `docs/phase2-small-property-smoke-test.md`, record the results, and only then follow the project merge policy. Phase 3 remains blocked until smoke-test success.
 
 Inspect `/dashboard/settings/sync-history` or query `gsc_sync_jobs` and `gsc_sync_job_datasets` with a service-role/admin connection. Do not expose lease fields to users. A queued or retry-wait job becomes eligible at `next_attempt_at`. A running job with an expired lease is recovered automatically on the next worker invocation. To retry a terminal failed job, use the dashboard after the cooldown; this creates a new job while retaining old production data. Do not manually change cursors unless the associated staging rows and Google pagination semantics have been verified together.
 
 To inspect queue health without exposing tenant details, call `GET /api/internal/gsc-worker/health` with a worker bearer secret. It returns aggregate queued/retrying/stale counts and oldest ages. Alert when the oldest queued job exceeds five minutes, a running heartbeat is older than the configured lease, stale count is nonzero, retry count grows for 15 minutes, or worker authorization failures repeat. Worker and health responses never include tenant IDs, leases, credentials, or provider bodies.
 
 Structured server logs use `gsc_worker_lease_lost` for rejected expired-owner operations and `gsc_worker_retry_skipped` for provider delays or remaining budgets that cannot accommodate another useful request. Alert on sustained growth in either event. These records contain only the job ID, safe operation/reason classification, and timestamp; the lease-owner value and provider response are never logged. Stale recoveries remain visible through the aggregate stale count and `lease_expired` job failure category.
+
+Starting controlled-testing thresholds (tune from observed baselines, not universal limits) are: oldest queued job over 5 minutes; oldest retry-wait job over 15 minutes; any heartbeat older than the configured lease; any nonzero stale-job count; any sustained lease-loss or retry-skipped events over 10 minutes; five worker authorization failures in 5 minutes; publication longer than 10 seconds or over 2x the recent property median; and publication lock duration over 5 seconds. Record publication row counts and transaction duration with each smoke test. The health endpoint supplies queue and heartbeat ages; lease-loss/retry-skipped/authorization events come from structured logs; publication duration and lock duration should be captured from database monitoring.
 
 To process a local queue, start the app, queue through the dashboard, and repeat the curl command until the status is terminal. Inspect dataset cursors after each call. A `retry_wait` row becomes eligible at `next_attempt_at`; do not manually advance it. Stale jobs recover on the next worker claim. Confirm publication using `published_at`, exact row counters, and the dashboard; stale rows in the imported date range disappear only after success.
 
@@ -80,5 +100,7 @@ Schema migrations are forward-only; roll back application code only to a version
 The high-volume database test stages 3,056 rows across bounded commits and atomically publishes them in approximately a fraction of a second on disposable PostgreSQL; production latency must be monitored because hardware and query-page cardinality differ. The current publication transaction is not partitioned. Reassess database-native orchestration or partitioning when publication approaches the Vercel/database timeout, staging reaches hundreds of thousands of rows per property, or lock duration affects reporting. Failed-job staging follows job retention rather than a timed cleanup policy and should be purged by an operator only after the job is terminal and no longer needed for diagnosis.
 
 Playwright uses a per-run port and a dedicated `.next-e2e` directory, does not reuse a development server or the developer-owned `.next` cache, and removes only that validated test directory at teardown. Logout coverage verifies cookie removal, protected-route denial after reload, and browser-context isolation.
+
+Known non-blocking risks remain: publication is one non-partitioned transaction; retry-age health output can be negative while a future retry is waiting; repeated worker authorization failures are log-alert based; an abnormal E2E crash may require removal of the validated `.next-e2e` directory; and deterministic provider fault fixtures require environment-specific activation.
 
 The controlled staging procedure is in `docs/phase2-small-property-smoke-test.md`.
